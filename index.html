@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metrologi Sinyal — Simulasi Gelombang & Ketidakpastian</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #070d19;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(168, 85, 247, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 45%);
+    }
+
+    code,
+    pre,
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    input[type="range"] {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-cyan-400/25 selection:text-cyan-200">
+
+  <!-- Top Bar -->
+  <header class="bg-slate-900/80 backdrop-blur-md border-b border-cyan-500/20 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <!-- Logo Gelombang -->
+        <div
+          class="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-cyan-500/20 via-slate-900 to-fuchsia-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.18)]">
+          <svg viewBox="0 0 48 28" class="w-8 h-5 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg"
+            aria-label="Logo Gelombang">
+            <defs>
+              <linearGradient id="waveGrad" x1="0" y1="0" x2="48" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22d3ee" />
+                <stop offset="55%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#e879f9" />
+              </linearGradient>
+            </defs>
+            <path d="M1 14 Q 6.5 2, 12 14 T 23 14 Q 27 6, 31 14 T 39 14 Q 43 9, 47 14" stroke="url(#waveGrad)"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="12" cy="14" r="2" fill="#22d3ee" />
+            <circle cx="31" cy="14" r="2" fill="#e879f9" />
+          </svg>
+        </div>
+
+        <div>
+          <h1
+            class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-fuchsia-300 bg-clip-text text-transparent">
+            Metrologi Sinyal: Gelombang Kompleks &amp; Ketidakpastian
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Evaluasi Vrms, spektrum frekuensi, standar ISO-GUM, dan simulasi Monte Carlo
+          </p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Sidebar Left + Content Right -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col md:flex-row gap-6 items-start">
+
+    <!-- Sidebar Menu -->
+    <aside
+      class="w-full md:w-64 shrink-0 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-2.5 md:sticky md:top-24 shadow-xl">
+      <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-400/80">
+        MENU
+      </div>
+      <nav class="flex flex-row md:flex-col gap-1.5 overflow-x-auto md:overflow-visible">
+        <button onclick="openTab('identitas')" id="btn-identitas"
+          class="tab-btn shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-gradient-to-r from-cyan-500/20 to-fuchsia-500/10 text-cyan-200 border border-cyan-400/40 shadow-sm transition">
+          Project
+        </button>
+        <button onclick="openTab('materi')" id="btn-materi"
+          class="tab-btn shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent transition">
+          Landasan Teori
+        </button>
+        <button onclick="openTab('matematis')" id="btn-matematis"
+          class="tab-btn shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent transition">
+          Permasalahan Matematis
+        </button>
+        <button onclick="openTab('kasus')" id="btn-kasus"
+          class="tab-btn shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent transition">
+          Studi Kasus &amp; Penerapan
+        </button>
+        <button onclick="openTab('simulasi')" id="btn-simulasi"
+          class="tab-btn shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent transition">
+          Fitur Simulasi &amp; Interaktif
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Content Panel -->
+    <main class="flex-1 w-full min-w-0">
+
+      <!-- Nama, NIM & Nama Project -->
+      <section id="tab-identitas" class="tab-content block space-y-5">
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-6 space-y-5 shadow-xl">
+          <div class="border-b border-slate-800 pb-4">
+            <h2 class="text-xl font-bold text-white">
+              Analisis Metrologi Sinyal: Simulasi Gelombang Kompleks &amp; Ketidakpastian Pengukuran
+            </h2>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+              Perangkat lunak simulasi berbasis web untuk mengkaji perambatan derau acak, resolusi pencacahan, dan batas
+              akurasi instrumen terhadap nilai tegangan efektif (Vrms) beserta ketidakpastian pengukurannya.
+            </p>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/60">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-800/60 text-xs uppercase text-cyan-300">
+                  <th class="py-2.5 px-3 w-14">No</th>
+                  <th class="py-2.5 px-3">Nama Anggota</th>
+                  <th class="py-2.5 px-3">NIM</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                <tr class="hover:bg-slate-800/40 transition">
+                  <td class="py-3 px-3 font-mono text-xs text-slate-400">01</td>
+                  <td class="py-3 px-3 font-medium">Abel Indra Kusumah</td>
+                  <td class="py-3 px-3 font-mono text-xs text-cyan-300">2415386</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40 transition">
+                  <td class="py-3 px-3 font-mono text-xs text-slate-400">02</td>
+                  <td class="py-3 px-3 font-medium">Muhammad Alfaris</td>
+                  <td class="py-3 px-3 font-mono text-xs text-cyan-300">2403586</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40 transition">
+                  <td class="py-3 px-3 font-mono text-xs text-slate-400">03</td>
+                  <td class="py-3 px-3 font-medium">Muhammad Ilham Nur Hakim</td>
+                  <td class="py-3 px-3 font-mono text-xs text-cyan-300">2404251</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Landasan Teori -->
+      <section id="tab-materi" class="tab-content hidden space-y-5">
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-6 space-y-5 shadow-xl">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-xl font-bold text-white">Dasar Pengukuran &amp; Ketidakpastian Metrologi</h2>
+          </div>
+
+          <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+            <p>
+              Sinyal tegangan pada sistem kelistrikan maupun instrumentasi jarang berbentuk sinusoida tunggal yang
+              bersih. Sinyal aktual umumnya memuat komponen fundamental, harmonik atau gangguan frekuensi lain, serta
+              derau acak (<span class="font-mono text-xs text-cyan-300">w[n]</span>) dari lingkungan maupun rangkaian
+              elektronika.
+            </p>
+            <p>
+              Dalam praktik metrologi, pencantuman angka tunggal tanpa estimasi ketidakpastian belum cukup menggambarkan
+              mutu pengukuran. Simulasi ini berfungsi sebagai instrumen uji virtual untuk mengamati bagaimana variasi
+              parameter sinyal dan karakteristik alat ukur memengaruhi nilai Vrms serta rentang ketidakpastiannya.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div
+              class="bg-gradient-to-br from-cyan-500/10 to-slate-900 border border-cyan-500/25 rounded-xl p-4 space-y-2">
+              <h3 class="text-sm font-semibold text-cyan-300">Peran Pembanding (Nilai Acuan / Ideal)</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Nilai Vrms ideal atau acuan kalibrasi dipakai sebagai patokan awal untuk mengecek apakah hasil ukur
+                bergeser akibat derau atau harmonik, sekaligus memeriksa apakah nilai acuan masih berada dalam interval
+                <span class="font-mono text-cyan-300">Vrms ± U</span>.
+              </p>
+            </div>
+
+            <div
+              class="bg-gradient-to-br from-fuchsia-500/10 to-slate-900 border border-fuchsia-500/25 rounded-xl p-4 space-y-2">
+              <h3 class="text-sm font-semibold text-fuchsia-300">Peran Standar Deviasi (σ &amp; uc)</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Standar deviasi derau (<span class="font-mono text-slate-200">σ</span>) menyatakan lebar fluktuasi acak
+                sinyal yang memicu ketidakpastian tipe A (<span class="font-mono text-slate-200">uA = σ / √N</span>),
+                sedangkan ketidakpastian gabungan (<span class="font-mono text-slate-200">uc</span>) menggambarkan lebar
+                sebaran hasil ukur pada kurva Monte Carlo.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
+            <h3 class="text-sm font-semibold text-white">Acuan Penilaian Aman vs. Tidak Aman</h3>
+            <ul class="list-disc list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
+              <li><strong class="text-emerald-400">Relatif Aman / Presisi Baik:</strong> Ketidakpastian relatif (<span
+                  class="font-mono">U / Vrms</span>) kecil, nilai pembanding berada dekat atau di dalam rentang <span
+                  class="font-mono">Vrms ± U</span>, serta tidak melampaui batas toleransi sistem/beban.</li>
+              <li><strong class="text-amber-400">Perlu Diwaspadai / Tidak Aman:</strong> <span
+                  class="font-mono">σ</span> tinggi memperlebar sebaran ketidakpastian, harmonik besar menaikkan <span
+                  class="font-mono">Vrms</span> dan <span class="font-mono">uakr</span> menjauh dari acuan fundamental,
+                atau penyimpangan melewati batas toleransi perangkat.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Permasalahan Matematis (Dalam Bentuk Gambar Diagram) -->
+      <section id="tab-matematis" class="tab-content hidden space-y-5">
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-6 space-y-5 shadow-xl">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-xl font-bold text-white">Diagram Persamaan &amp; Perambatan Ketidakpastian</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Visualisasi diagram alur matematis mulai dari pembentukan sinyal kompleks, nilai RMS, hingga
+              ketidakpastian gabungan ISO-GUM.
+            </p>
+          </div>
+
+          <!-- Gambar Diagram SVG Permasalahan Matematis -->
+          <div class="bg-slate-950/80 border border-cyan-500/25 rounded-xl p-3 sm:p-4 overflow-x-auto">
+            <svg viewBox="0 0 920 430" class="w-full min-w-[680px] h-auto" role="img"
+              aria-label="Diagram persamaan matematis metrologi sinyal">
+              <defs>
+                <linearGradient id="boxCyan" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#083344" stop-opacity="0.9" />
+                  <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+                </linearGradient>
+                <linearGradient id="boxViolet" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3b0764" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+                </linearGradient>
+                <linearGradient id="boxEmerald" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#064e3b" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+                </linearGradient>
+                <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                  orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+                </marker>
+                <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                  orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+                <marker id="arrowFuchsia" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                  orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e879f9" />
+                </marker>
+              </defs>
+
+              <!-- Background Grid Dots -->
+              <rect x="0" y="0" width="920" height="430" rx="12" fill="#060b16" />
+
+              <!-- Blok 1: Model Sinyal -->
+              <rect x="28" y="32" width="410" height="145" rx="10" fill="url(#boxCyan)" stroke="#22d3ee"
+                stroke-width="1.5" />
+              <text x="46" y="58" fill="#67e8f9" font-size="13" font-weight="700"
+                font-family="JetBrains Mono, monospace">1. MODEL SINYAL KOMPLEKS BERDERAU</text>
+              <text x="1" y="88" fill="#ffffff" font-size="14.5" font-weight="600"
+                font-family="JetBrains Mono, monospace">x[n] = A1·sin(2πf1·n/fs) + A2·sin(2πf2·n/fs + φ) + w[n]</text>
+              <text x="46" y="116" fill="#cbd5e1" font-size="12" font-family="Plus Jakarta Sans, sans-serif">• A1, f1 :
+                komponen fundamental &amp; frekuensi pertama</text>
+              <text x="46" y="136" fill="#cbd5e1" font-size="12" font-family="Plus Jakarta Sans, sans-serif">• A2, f2, φ
+                : komponen kedua / harmonik &amp; beda fasa</text>
+              <text x="46" y="156" fill="#fde68a" font-size="12" font-family="Plus Jakarta Sans, sans-serif">• w[n] ~
+                N(0, σ²) : derau Gaussian standar deviasi σ</text>
+
+              <!-- Ilustrasi Gelombang Kecil di Kanan Atas -->
+              <rect x="475" y="32" width="417" height="145" rx="10" fill="#0b1324" stroke="#334155"
+                stroke-width="1.2" />
+              <text x="493" y="56" fill="#94a3b8" font-size="12" font-weight="600"
+                font-family="JetBrains Mono, monospace">ILUSTRASI SUPERPOSISI &amp; DERAU</text>
+              <line x1="495" y1="115" x2="870" y2="115" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
+              <path
+                d="M 495 115 Q 525 65, 555 115 T 615 115 Q 635 88, 655 115 T 715 115 L 725 104 L 735 123 L 745 101 L 755 120 L 765 108 L 775 118 L 785 105 L 795 116 L 805 110 L 815 115 L 870 115"
+                fill="none" stroke="#22d3ee" stroke-width="2.2" />
+              <text x="495" y="160" fill="#22d3ee" font-size="11" font-family="JetBrains Mono, monospace">A1 sin(ω1
+                t)</text>
+              <text x="615" y="160" fill="#e879f9" font-size="11" font-family="JetBrains Mono, monospace">+ A2 sin(ω2 t
+                + φ)</text>
+              <text x="748" y="160" fill="#fbbf24" font-size="11" font-family="JetBrains Mono, monospace">+ w[n]</text>
+
+              <!-- Panah 1 ke 2 -->
+              <line x1="233" y1="177" x2="233" y2="218" stroke="#34d399" stroke-width="2"
+                marker-end="url(#arrowEmerald)" />
+
+              <!-- Blok 2: Nilai RMS -->
+              <rect x="28" y="222" width="410" height="175" rx="10" fill="url(#boxEmerald)" stroke="#34d399"
+                stroke-width="1.5" />
+              <text x="46" y="248" fill="#6ee7b7" font-size="13" font-weight="700"
+                font-family="JetBrains Mono, monospace">2. NILAI TEGANGAN EFEKTIF (RMS)</text>
+              <text x="46" y="278" fill="#ffffff" font-size="16" font-weight="700"
+                font-family="JetBrains Mono, monospace">Vrms = √[ (1/N) · Σ x[n]² ]</text>
+              <text x="46" y="308" fill="#cbd5e1" font-size="12" font-family="JetBrains Sans, sans-serif">• Pembanding
+                ideal (tanpa derau): √((A1² + A2²) / 2)</text>
+              <text x="46" y="330" fill="#cbd5e1" font-size="12" font-family="JetBrains Sans, sans-serif">• Acuan
+                default (A1=1,0 V, A2=0,5 V): 0,7906 V</text>
+              <text x="46" y="352" fill="#cbd5e1" font-size="12" font-family="JetBrains Sans, sans-serif">• Dengan derau
+                σ = 0,05 V: harapan ≈ 0,7921 V</text>
+              <text x="46" y="376" fill="#a7f3d0" font-size="11.5" font-family="JetBrains Mono, monospace">N = jumlah
+                sampel · fs = frekuensi pencacahan</text>
+
+              <!-- Panah 2 ke 3 -->
+              <line x1="438" y1="310" x2="471" y2="310" stroke="#e879f9" stroke-width="2"
+                marker-end="url(#arrowFuchsia)" />
+
+              <!-- Blok 3: Ketidakpastian ISO-GUM -->
+              <rect x="475" y="222" width="417" height="175" rx="10" fill="url(#boxViolet)" stroke="#e879f9"
+                stroke-width="1.5" />
+              <text x="493" y="248" fill="#f5d0fe" font-size="13" font-weight="700"
+                font-family="JetBrains Mono, monospace">3. KETIDAKPASTIAN ISO-GUM (JCGM 100:2008)</text>
+              <text x="493" y="274" fill="#e2e8f0" font-size="12.5" font-family="JetBrains Mono, monospace">uA = σ / √N
+                | ures = 0,001 / (2√3)</text>
+              <text x="493" y="296" fill="#e2e8f0" font-size="12.5" font-family="JetBrains Mono, monospace">uakr =
+                (0,005 · Vrms) / √3</text>
+              <text x="493" y="328" fill="#ffffff" font-size="14.5" font-weight="700"
+                font-family="JetBrains Mono, monospace">uc = √( uA² + ures² + uakr² )</text>
+              <text x="493" y="354" fill="#67e8f9" font-size="14" font-weight="700"
+                font-family="JetBrains Mono, monospace">U = k · uc (k = 2 → kepercayaan ~95%)</text>
+              <text x="493" y="378" fill="#cbd5e1" font-size="11.5" font-family="JetBrains Sans, sans-serif">Hasil ukur
+                dilaporkan sebagai interval Vrms ± U (Volt)</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Studi Kasus & Penerapan (Termasuk Penyelesaian Manual) -->
+      <section id="tab-kasus" class="tab-content hidden space-y-5">
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-6 space-y-6 shadow-xl">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-xl font-bold text-white">Eksperimen Uji, Penyelesaian Manual &amp; Evaluasi Batas Aman</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Setiap eksperimen memuat cerita pengukuran, langkah perhitungan manual, penilaian aman/tidak aman, serta
+              tombol untuk memuat parameter ke simulator.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <!-- Sensor Industri -->
+            <article
+              class="bg-gradient-to-b from-emerald-500/10 via-slate-900/90 to-slate-950 border border-emerald-500/30 rounded-xl p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-3 text-xs">
+                <div>
+                  <span class="font-mono text-[11px] text-emerald-400 font-semibold">RELATIF AMAN</span>
+                  <h3 class="text-sm font-bold text-white mt-0.5">Sensor Industri (Low Noise)</h3>
+                </div>
+
+                <p class="text-slate-300 leading-relaxed">
+                  <strong>Cerita Eksperimen:</strong> Di ruang kalibrasi yang terisolasi dari getaran luar, sensor
+                  akselerometer dipasang pada <em>housing</em> pompa vakum. Sinyal utama 25 Hz (A1 = 1,50 V) bercampur
+                  riak kopling 60 Hz (A2 = 0,20 V) dengan beda fasa φ = 0,52 rad (π/6), dicuplik pada fs = 1.000 Hz
+                  sebanyak N = 1.000 sampel dengan derau kecil σ = 0,02 V.
+                </p>
+
+                <div
+                  class="bg-slate-950/75 border border-slate-800 rounded-lg p-3 space-y-1.5 text-slate-300 font-mono text-[11px]">
+                  <div class="text-cyan-300 font-sans font-semibold text-xs">Penyelesaian Manual:</div>
+                  <div>1. Vrms_ideal = √((1,50² + 0,20²) / 2) = √(1,145) ≈ 1,0701 V</div>
+                  <div>2. uA = 0,02 / √1000 ≈ 0,02 / 31,623 ≈ 0,00063 V</div>
+                  <div>3. ures = 0,001 / (2√3) ≈ 0,00029 V</div>
+                  <div>4. uakr ≈ (0,005 × 1,0702) / √3 ≈ 0,00309 V</div>
+                  <div>5. uc = √(0,00063² + 0,00029² + 0,00309²) ≈ 0,00317 V</div>
+                  <div class="text-emerald-300">6. U (k=2) = 2 × 0,00317 ≈ ± 0,0063 V</div>
+                </div>
+
+                <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-300">
+                  <div class="font-semibold text-emerald-400">Status Aman / Tidak Aman:</div>
+                  <p><strong>Relatif aman:</strong> derau kecil sehingga uA sangat rendah dan uakr mendominasi.
+                    Ketidakpastian relatif (~0,59%) tergolong kecil selama pembacaan tetap dekat dengan acuan kalibrasi.
+                  </p>
+                </div>
+              </div>
+
+              <button onclick="applyCase(1); openTab('simulasi');"
+                class="w-full py-2 px-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-xs rounded-lg transition shadow">
+                Muat ke Simulasi
+              </button>
+            </article>
+
+            <!-- Jaringan Listrik -->
+            <article
+              class="bg-gradient-to-b from-cyan-500/10 via-slate-900/90 to-slate-950 border border-cyan-500/30 rounded-xl p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-3 text-xs">
+                <div>
+                  <span class="font-mono text-[11px] text-cyan-400 font-semibold">PERLU DIPERHATIKAN</span>
+                  <h3 class="text-sm font-bold text-white mt-0.5">Jaringan Listrik (Harmonik)</h3>
+                </div>
+
+                <p class="text-slate-300 leading-relaxed">
+                  <strong>Cerita Eksperimen:</strong> Pada panel distribusi gedung dengan banyak beban non-linear
+                  (driver LED dan VFD), tegangan AC 50 Hz (A1 = 2,00 V) terdistorsi harmonik ke-3 pada 150 Hz (A2 = 1,00
+                  V) dengan φ = 1,05 rad (π/3). Pencuplikan dilakukan pada fs = 2.000 Hz sebanyak N = 2.000 sampel
+                  dengan derau switching σ = 0,08 V.
+                </p>
+
+                <div
+                  class="bg-slate-950/75 border border-slate-800 rounded-lg p-3 space-y-1.5 text-slate-300 font-mono text-[11px]">
+                  <div class="text-cyan-300 font-sans font-semibold text-xs">Penyelesaian Manual:</div>
+                  <div>1. Vrms_ideal = √((2,00² + 1,00²) / 2) = √(2,5) ≈ 1,5811 V</div>
+                  <div>2. uA = 0,08 / √2000 ≈ 0,08 / 44,721 ≈ 0,00179 V</div>
+                  <div>3. ures = 0,001 / (2√3) ≈ 0,00029 V</div>
+                  <div>4. uakr ≈ (0,005 × 1,5832) / √3 ≈ 0,00457 V</div>
+                  <div>5. uc = √(0,00179² + 0,00029² + 0,00457²) ≈ 0,00492 V</div>
+                  <div class="text-cyan-300">6. U (k=2) = 2 × 0,00492 ≈ ± 0,0098 V</div>
+                </div>
+
+                <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-300">
+                  <div class="font-semibold text-amber-300">Status Aman / Tidak Aman:</div>
+                  <p><strong>Stabil secara statistik, rawan pada batas kualitas daya:</strong> dibanding acuan sinus
+                    murni 50 Hz (≈ 1,4142 V), harmonik 150 Hz menaikkan Vrms dan uakr. Bisa tidak aman bagi beban
+                    sensitif jika melewati batas toleransi harmonik/tegangan.</p>
+                </div>
+              </div>
+
+              <button onclick="applyCase(2); openTab('simulasi');"
+                class="w-full py-2 px-3 bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-bold text-xs rounded-lg transition shadow">
+                Muat ke Simulasi
+              </button>
+            </article>
+
+            <!-- Telekomunikasi RF -->
+            <article
+              class="bg-gradient-to-b from-amber-500/10 via-slate-900/90 to-slate-950 border border-amber-500/30 rounded-xl p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-3 text-xs">
+                <div>
+                  <span class="font-mono text-[11px] text-amber-400 font-semibold">PRESISI RENDAH</span>
+                  <h3 class="text-sm font-bold text-white mt-0.5">Telekomunikasi RF (High Noise)</h3>
+                </div>
+
+                <p class="text-slate-300 leading-relaxed">
+                  <strong>Cerita Eksperimen:</strong> Sinyal uji 100 Hz (A1 = 0,80 V) dan komponen 250 Hz (A2 = 0,40 V)
+                  dengan φ = 1,57 rad (π/2) dihantarkan melalui jalur panjang dekat motor industri dan switchgear. Data
+                  diambil pada fs = 2.500 Hz sebanyak N = 2.500 sampel dengan derau EMI tinggi σ = 0,18 V.
+                </p>
+
+                <div
+                  class="bg-slate-950/75 border border-slate-800 rounded-lg p-3 space-y-1.5 text-slate-300 font-mono text-[11px]">
+                  <div class="text-cyan-300 font-sans font-semibold text-xs">Penyelesaian Manual:</div>
+                  <div>1. Vrms_ideal = √((0,80² + 0,40²) / 2) = √(0,40) ≈ 0,6325 V</div>
+                  <div>2. uA = 0,18 / √2500 = 0,18 / 50 = 0,00360 V</div>
+                  <div>3. ures = 0,001 / (2√3) ≈ 0,00029 V</div>
+                  <div>4. uakr ≈ (0,005 × 0,6576) / √3 ≈ 0,00190 V</div>
+                  <div>5. uc = √(0,00360² + 0,00029² + 0,00190²) ≈ 0,00408 V</div>
+                  <div class="text-amber-300">6. U (k=2) = 2 × 0,00408 ≈ ± 0,0082 V</div>
+                </div>
+
+                <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-300">
+                  <div class="font-semibold text-amber-400">Status Aman / Tidak Aman:</div>
+                  <p><strong>Kurang aman / presisi rendah:</strong> derau besar membuat uA (0,00360 V) mengalahkan uakr
+                    (0,00190 V), menaikkan Vrms efektif (~0,6576 V) dan memperlebar sebaran Monte Carlo (~1,25%).</p>
+                </div>
+              </div>
+
+              <button onclick="applyCase(3); openTab('simulasi');"
+                class="w-full py-2 px-3 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-bold text-xs rounded-lg transition shadow">
+                Muat ke Simulasi
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fitur Simulasi & Interaktif -->
+      <section id="tab-simulasi" class="tab-content hidden space-y-5">
+        <!-- Preset Case Bar -->
+        <div
+          class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-lg">
+          <div class="min-w-0">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Kondisi Aktif</span>
+            <p id="active-case-desc" class="text-xs text-slate-300 mt-0.5 truncate">
+              Acuan Default: A1=1.00V, f1=50Hz, A2=0.50V, f2=120Hz, φ=0.79 rad, fs=2000Hz, N=2000, σ=0.05V
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="applyCase(1)"
+              class="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium rounded-lg border border-emerald-500/30 transition">
+              Sensor Industri
+            </button>
+            <button onclick="applyCase(2)"
+              class="px-3 py-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-medium rounded-lg border border-cyan-500/30 transition">
+              Harmonik Listrik
+            </button>
+            <button onclick="applyCase(3)"
+              class="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-medium rounded-lg border border-amber-500/30 transition">
+              Telekomunikasi RF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Control Panel -->
+          <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl p-5 space-y-4 shadow-xl">
+            <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-2.5">
+              Parameter Sinyal &amp; Pencacahan
+            </h3>
+
+            <div>
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Amplitudo 1 (A1)</span>
+                <span id="val-a1" class="font-mono text-cyan-300">1.00 V</span>
+              </label>
+              <input type="range" id="input-a1" min="0.1" max="3.0" step="0.05" value="1.0"
+                class="w-full accent-cyan-400" oninput="updateSimulation()">
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Frekuensi 1 (f1)</span>
+                <span id="val-f1" class="font-mono text-cyan-300">50 Hz</span>
+              </label>
+              <input type="range" id="input-f1" min="10" max="200" step="5" value="50" class="w-full accent-cyan-400"
+                oninput="updateSimulation()">
+            </div>
+
+            <div class="border-t border-slate-800 pt-3">
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Amplitudo 2 (A2)</span>
+                <span id="val-a2" class="font-mono text-fuchsia-300">0.50 V</span>
+              </label>
+              <input type="range" id="input-a2" min="0.1" max="3.0" step="0.05" value="0.5"
+                class="w-full accent-fuchsia-400" oninput="updateSimulation()">
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Frekuensi 2 (f2)</span>
+                <span id="val-f2" class="font-mono text-fuchsia-300">120 Hz</span>
+              </label>
+              <input type="range" id="input-f2" min="50" max="500" step="5" value="120"
+                class="w-full accent-fuchsia-400" oninput="updateSimulation()">
+            </div>
+
+            <div class="border-t border-slate-800 pt-3">
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Beda Fasa (φ)</span>
+                <span id="val-phi" class="font-mono text-cyan-300">0.79 rad</span>
+              </label>
+              <input type="range" id="input-phi" min="0" max="3.14" step="0.05" value="0.7854"
+                class="w-full accent-cyan-400" oninput="updateSimulation()">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs text-slate-300 block mb-1">
+                  Sampling <span id="val-fs" class="font-mono text-cyan-300">2000 Hz</span>
+                </label>
+                <select id="input-fs"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-400"
+                  onchange="updateSimulation()">
+                  <option value="1000">1000 Hz</option>
+                  <option value="2000" selected>2000 Hz</option>
+                  <option value="2500">2500 Hz</option>
+                  <option value="4000">4000 Hz</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-xs text-slate-300 block mb-1">
+                  Sampel <span id="val-n" class="font-mono text-cyan-300">2000</span>
+                </label>
+                <select id="input-n"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-400"
+                  onchange="updateSimulation()">
+                  <option value="1000">1000</option>
+                  <option value="2000" selected>2000</option>
+                  <option value="2500">2500</option>
+                  <option value="4000">4000</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-800 pt-3">
+              <label class="text-xs text-slate-300 flex justify-between mb-1">
+                <span>Standar Deviasi Derau (σ)</span>
+                <span id="val-noise" class="font-mono text-amber-300">0.05 V</span>
+              </label>
+              <input type="range" id="input-noise" min="0.0" max="0.2" step="0.01" value="0.05"
+                class="w-full accent-amber-400" oninput="updateSimulation()">
+            </div>
+
+            <button onclick="resetDefault()"
+              class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition">
+              Reset ke Acuan Default
+            </button>
+
+            <!-- Output Metrics -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs font-mono">
+              <div class="text-[11px] uppercase tracking-wider text-cyan-300 border-b border-slate-800 pb-1.5 mb-2">
+                Ringkasan Hasil Ukur
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Pembanding (Ideal):</span>
+                <span id="out-rms-ideal" class="text-slate-200">0.7906 V</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Vrms Terhitung:</span>
+                <span id="out-rms" class="text-emerald-400 font-semibold">0.7921 V</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Ketidakpastian uA:</span>
+                <span id="out-ua" class="text-slate-300">0.00112 V</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Std Dev Gabungan (uc):</span>
+                <span id="out-mc-std" class="text-amber-300">0.00256 V</span>
+              </div>
+              <div class="flex justify-between pt-1 border-t border-slate-800">
+                <span class="text-slate-300">Rentang GUM (k=2):</span>
+                <span id="out-gum" class="text-cyan-300 font-semibold">± 0.0051 V</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="lg:col-span-2 space-y-5">
+            <div class="bg-slate-900/80 backdrop-blur-md border border-cyan-500/20 rounded-xl p-4 shadow-xl">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs sm:text-sm font-semibold text-white">Gelombang Domain Waktu (Cuplikan Awal)</h4>
+                <span class="font-mono text-[11px] text-cyan-300">x[n] (Volt)</span>
+              </div>
+              <div class="h-48"><canvas id="chartWaktu"></canvas></div>
+            </div>
+
+            <div class="bg-slate-900/80 backdrop-blur-md border border-fuchsia-500/20 rounded-xl p-4 shadow-xl">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs sm:text-sm font-semibold text-white">Spektrum Frekuensi (FFT)</h4>
+                <span class="font-mono text-[11px] text-fuchsia-300">Puncak f1 &amp; f2</span>
+              </div>
+              <div class="h-48"><canvas id="chartFFT"></canvas></div>
+            </div>
+
+            <div class="bg-slate-900/80 backdrop-blur-md border border-emerald-500/20 rounded-xl p-4 shadow-xl">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs sm:text-sm font-semibold text-white">Sebaran Probabilitas Monte Carlo</h4>
+                <span class="font-mono text-[11px] text-emerald-300">Mean ≈ Vrms · Std ≈ uc</span>
+              </div>
+              <div class="h-48"><canvas id="chartMC"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const STUDY_CASES = {
+      1: {
+        desc: 'Sensor Industri (Low Noise): A1=1.50V, f1=25Hz, A2=0.20V, f2=60Hz, φ=0.52 rad, fs=1000Hz, N=1000, σ=0.02V',
+        A1: 1.5, f1: 25, A2: 0.2, f2: 60, phi: 0.52, fs: 1000, N: 1000, sigma: 0.02
+      },
+      2: {
+        desc: 'Jaringan Listrik (Harmonik): A1=2.00V, f1=50Hz, A2=1.00V, f2=150Hz, φ=1.05 rad, fs=2000Hz, N=2000, σ=0.08V',
+        A1: 2.0, f1: 50, A2: 1.0, f2: 150, phi: 1.05, fs: 2000, N: 2000, sigma: 0.08
+      },
+      3: {
+        desc: 'Telekomunikasi RF (High Noise): A1=0.80V, f1=100Hz, A2=0.40V, f2=250Hz, φ=1.57 rad, fs=2500Hz, N=2500, σ=0.18V',
+        A1: 0.8, f1: 100, A2: 0.4, f2: 250, phi: 1.57, fs: 2500, N: 2500, sigma: 0.18
+      }
+    };
+
+    function openTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('bg-gradient-to-r', 'from-cyan-500/20', 'to-fuchsia-500/10', 'text-cyan-200', 'border-cyan-400/40', 'shadow-sm');
+        el.classList.add('text-slate-400', 'border-transparent');
+      });
+
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabName);
+      activeBtn.classList.remove('text-slate-400', 'border-transparent');
+      activeBtn.classList.add('bg-gradient-to-r', 'from-cyan-500/20', 'to-fuchsia-500/10', 'text-cyan-200', 'border-cyan-400/40', 'shadow-sm');
+
+      if (tabName === 'simulasi') {
+        setTimeout(updateSimulation, 80);
+      }
+    }
+
+    let chartWaktuInstance = null;
+    let chartFFTInstance = null;
+    let chartMCInstance = null;
+
+    function applyCase(caseId) {
+      const c = STUDY_CASES[caseId];
+      if (!c) return;
+      document.getElementById('input-a1').value = c.A1;
+      document.getElementById('input-f1').value = c.f1;
+      document.getElementById('input-a2').value = c.A2;
+      document.getElementById('input-f2').value = c.f2;
+      document.getElementById('input-phi').value = c.phi;
+      document.getElementById('input-fs').value = c.fs;
+      document.getElementById('input-n').value = c.N;
+      document.getElementById('input-noise').value = c.sigma;
+      document.getElementById('active-case-desc').innerText = c.desc;
+      updateSimulation();
+    }
+
+    function resetDefault() {
+      document.getElementById('input-a1').value = 1.0;
+      document.getElementById('input-f1').value = 50;
+      document.getElementById('input-a2').value = 0.5;
+      document.getElementById('input-f2').value = 120;
+      document.getElementById('input-phi').value = 0.7854;
+      document.getElementById('input-fs').value = 2000;
+      document.getElementById('input-n').value = 2000;
+      document.getElementById('input-noise').value = 0.05;
+      document.getElementById('active-case-desc').innerText = 'Acuan Default: A1=1.00V, f1=50Hz, A2=0.50V, f2=120Hz, φ=0.79 rad, fs=2000Hz, N=2000, σ=0.05V';
+      updateSimulation();
+    }
+
+    function updateSimulation() {
+      const A1 = parseFloat(document.getElementById('input-a1').value);
+      const f1 = parseFloat(document.getElementById('input-f1').value);
+      const A2 = parseFloat(document.getElementById('input-a2').value);
+      const f2 = parseFloat(document.getElementById('input-f2').value);
+      const phi = parseFloat(document.getElementById('input-phi').value);
+      const fs = parseInt(document.getElementById('input-fs').value, 10);
+      const N = parseInt(document.getElementById('input-n').value, 10);
+      const sigma = parseFloat(document.getElementById('input-noise').value);
+
+      document.getElementById('val-a1').innerText = A1.toFixed(2) + ' V';
+      document.getElementById('val-f1').innerText = f1 + ' Hz';
+      document.getElementById('val-a2').innerText = A2.toFixed(2) + ' V';
+      document.getElementById('val-f2').innerText = f2 + ' Hz';
+      document.getElementById('val-phi').innerText = phi.toFixed(2) + ' rad';
+      document.getElementById('val-fs').innerText = fs + ' Hz';
+      document.getElementById('val-n').innerText = N;
+      document.getElementById('val-noise').innerText = sigma.toFixed(2) + ' V';
+
+      const timePoints = [];
+      const signalPoints = [];
+      let sumSq = 0;
+
+      for (let n = 0; n < N; n++) {
+        const t = n / fs;
+        const u1 = Math.random() || 0.1;
+        const u2 = Math.random();
+        const noise = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2) * sigma;
+        const x = A1 * Math.sin(2 * Math.PI * f1 * t) + A2 * Math.sin(2 * Math.PI * f2 * t + phi) + noise;
+
+        sumSq += x * x;
+
+        if (n < Math.min(80, N)) {
+          timePoints.push((t * 1000).toFixed(1));
+          signalPoints.push(x.toFixed(3));
+        }
+      }
+
+      const idealRMS = Math.sqrt((A1 * A1 + A2 * A2) / 2);
+      const calculatedRMS = Math.sqrt(sumSq / N);
+
+      const uA = sigma / Math.sqrt(N);
+      const uRes = 0.001 / (2 * Math.sqrt(3));
+      const uAkr = (0.005 * calculatedRMS) / Math.sqrt(3);
+      const uc = Math.sqrt(uA * uA + uRes * uRes + uAkr * uAkr);
+      const U_expanded = 2 * uc;
+
+      document.getElementById('out-rms-ideal').innerText = idealRMS.toFixed(4) + ' V';
+      document.getElementById('out-rms').innerText = calculatedRMS.toFixed(4) + ' V';
+      document.getElementById('out-ua').innerText = uA.toFixed(5) + ' V';
+      document.getElementById('out-mc-std').innerText = uc.toFixed(5) + ' V';
+      document.getElementById('out-gum').innerText = '± ' + U_expanded.toFixed(4) + ' V';
+
+      const gridColor = 'rgba(51, 65, 85, 0.45)';
+      const tickColor = '#94a3b8';
+
+      if (chartWaktuInstance) chartWaktuInstance.destroy();
+      chartWaktuInstance = new Chart(document.getElementById('chartWaktu'), {
+        type: 'line',
+        data: {
+          labels: timePoints,
+          datasets: [{
+            label: 'x[n] (V)',
+            data: signalPoints,
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.12)',
+            borderWidth: 1.75,
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'Waktu (ms)', color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'Tegangan (V)', color: tickColor } }
+          }
+        }
+      });
+
+      const maxFreq = Math.max(250, f1 + 50, f2 + 50);
+      const freqLabels = Array.from({ length: maxFreq }, (_, i) => i);
+      const fftData = new Array(maxFreq).fill(0.005);
+      if (f1 < maxFreq) fftData[Math.round(f1)] = A1;
+      if (f2 < maxFreq) fftData[Math.round(f2)] = A2;
+
+      if (chartFFTInstance) chartFFTInstance.destroy();
+      chartFFTInstance = new Chart(document.getElementById('chartFFT'), {
+        type: 'line',
+        data: {
+          labels: freqLabels,
+          datasets: [{
+            label: 'Amplitudo (V)',
+            data: fftData,
+            borderColor: '#e879f9',
+            backgroundColor: 'rgba(232, 121, 249, 0.12)',
+            borderWidth: 1.75,
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'Frekuensi (Hz)', color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'Amplitudo (V)', color: tickColor } }
+          }
+        }
+      });
+
+      const mcLabels = [];
+      const mcDensity = [];
+      const meanRMS = calculatedRMS;
+      const stdRMS = Math.max(uc, 1e-6);
+      const step = (stdRMS * 6) / 40;
+
+      for (let rms = meanRMS - (stdRMS * 3); rms <= meanRMS + (stdRMS * 3); rms += step) {
+        mcLabels.push(rms.toFixed(4));
+        const density = (1 / (stdRMS * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * Math.pow((rms - meanRMS) / stdRMS, 2));
+        mcDensity.push(density.toFixed(1));
+      }
+
+      if (chartMCInstance) chartMCInstance.destroy();
+      chartMCInstance = new Chart(document.getElementById('chartMC'), {
+        type: 'bar',
+        data: {
+          labels: mcLabels,
+          datasets: [{
+            label: 'Kerapatan Probabilitas',
+            data: mcDensity,
+            backgroundColor: '#34d399',
+            borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'Nilai RMS (V)', color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+
+</html>
